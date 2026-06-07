@@ -1,13 +1,9 @@
-"""slack/message_builder.py 테스트"""
+"""기능별 Slack 메시지 테스트"""
 import pytest
-import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-from slack.message_builder import (
-    build_weather_message,
-    build_schedule_message,
-    build_daily_message,
-    build_help_message,
-)
+from bot.weather import build_weather_message
+from bot.timetable import build_schedule_message
+from bot.briefing import build_daily_message
+from bot.commands import build_help_message
 
 
 @pytest.fixture
