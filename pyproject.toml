@@ -1,0 +1,27 @@
+[project]
+name = "slack-weather-schedule-bot"
+version = "0.1.0"
+requires-python = "==3.13.18"
+dependencies = [
+  "slack-bolt>=1.18.0",
+  "tzdata>=2024.1",
+  "apscheduler>=3.10.0",
+  "requests>=2.31.0",
+  "python-dotenv>=1.0.0",
+  "psycopg2-binary>=2.9.0",
+  "icalendar>=5.0.0",
+  "fastapi>=0.110.0",
+  "uvicorn>=0.29.0",
+  "google-api-python-client>=2.0.0",
+  "google-auth-httplib2>=0.2.0",
+  "google-auth-oauthlib>=1.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9,<10",
+  "requests-mock>=1.12.0",
+]
+
+[tool.uv]
+package = false

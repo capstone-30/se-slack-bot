@@ -1,2 +1,0 @@
-pytest>=8.0.0
-requests-mock>=1.12.0
