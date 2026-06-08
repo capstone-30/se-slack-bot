@@ -79,10 +79,10 @@ def post_daily_brief(app: App, channel_id: str, blocks: list[dict]) -> None:
             return
         except Exception as e:
             if attempt == MAX_RETRIES:
-                logger.error("슬랙 전송 최종 실패: %s", e)
+                logger.error("슬랙 전송 최종 실패: %s", type(e).__name__)
                 raise
             delay = BASE_DELAY * 2 ** (attempt - 1)
-            logger.warning("슬랙 전송 실패 (재시도 %d/%d, %.1fs 후): %s", attempt, MAX_RETRIES, delay, e)
+            logger.warning("슬랙 전송 실패 (재시도 %d/%d, %.1fs 후): %s", attempt, MAX_RETRIES, delay, type(e).__name__)
             time.sleep(delay)
 
 
@@ -118,8 +118,8 @@ def run_brief(
     try:
         blocks = _collect_brief(api_key, db_path, city, timezone, user_id)
     except Exception as e:
-        logger.error("브리프 정보 수집 실패: %s user=%s", e, user_id)
-        _notify_error(app, channel, f"브리프 정보 수집 실패: {e}")
+        logger.error("브리프 정보 수집 실패: %s user=%s", type(e).__name__, user_id)
+        _notify_error(app, channel, "브리프 정보 수집 실패")
         if isinstance(e, InvalidAPIKey):
             raise  # 재시도해도 소용없다. 위로 올려 스케줄 잡을 중단시킨다
         return False
@@ -128,7 +128,7 @@ def run_brief(
         post_daily_brief(app, channel, blocks)
         return True
     except Exception as e:
-        logger.error("메시지 전송 최종 실패: %s user=%s", e, user_id)
+        logger.error("메시지 전송 최종 실패: %s user=%s", type(e).__name__, user_id)
         return False
 
 
@@ -148,7 +148,7 @@ def _collect_brief(
         except Exception as e:
             if wait is None:
                 raise
-            logger.warning("브리프 정보 수집 실패, %s초 후 재시도: %s user=%s", wait, e, user_id)
+            logger.warning("브리프 정보 수집 실패, %s초 후 재시도: %s user=%s", wait, type(e).__name__, user_id)
             time.sleep(wait)
 
 
@@ -156,7 +156,7 @@ def _run_due_user_briefs(app, config_store: ConfigStore, api_key: str, db_path: 
     try:
         configs = config_store.list_all()
     except Exception as e:
-        logger.error("유저 설정 목록 조회 실패: %s", e)
+        logger.error("유저 설정 목록 조회 실패: %s", type(e).__name__)
         return
 
     for config in configs:
@@ -178,7 +178,7 @@ def _run_due_user_briefs(app, config_store: ConfigStore, api_key: str, db_path: 
         except InvalidAPIKey:
             raise  # 나머지 사용자도 어차피 실패한다. 잡을 중단시킨다
         except Exception as e:
-            logger.error("유저 브리프 발송 실패: %s user=%s", e, user_id)
+            logger.error("유저 브리프 발송 실패: %s user=%s", type(e).__name__, user_id)
             continue
         if sent:
             config_store.set(user_id, settings={LAST_BRIEF_KEY: key})

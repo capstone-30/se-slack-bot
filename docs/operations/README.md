@@ -23,7 +23,7 @@
 | `DEFAULT_CITY` | 아니요 | 공용 브리프 도시, `Seoul` |
 | `DATABASE_URL` | 아니요 | 설정 시 PostgreSQL 사용 (`DB_PATH`보다 우선) |
 | `DB_PATH` | 아니요 | SQLite 경로, `./data/bot.db` |
-| `CALENDAR_ACCESS_TOKEN` | 아니요 | ICS 구독에 사용할 접근 토큰 |
+| `CALENDAR_ACCESS_TOKEN_<Slack 멤버 ID>` | 아니요 | 예를 들어 U123ABC의 구독은 `CALENDAR_ACCESS_TOKEN_U123ABC`로 설정한다. 기존 공용 `CALENDAR_ACCESS_TOKEN`은 제거하고 멤버마다 `openssl rand -hex 32`로 다른 값을 생성한다. 재시작 후 본인에게만 새 구독 URL을 전달해 재등록한다. |
 | `GOOGLE_TOKEN_DIR` | 아니요 | OAuth 토큰 경로, `./data/google_tokens` |
 | `PORT` | 아니요 | Slack HTTP 포트, `3001` |
 | `API_PORT` | 아니요 | ICS API 포트, `3000` |
@@ -77,5 +77,5 @@ sqlite3 data/bot.db "select slack_user_id,city,notify_time,timezone from user_co
 | 커맨드 무응답 (`dispatch_failed`) | Slack App에 그 이름이 등록됐는지, Request URL이 `/slack/events`인지, Socket Mode면 `SLACK_APP_TOKEN`이 맞는지 |
 | 공용 브리프만 오고 DM은 안 옴 | `im:write` 스코프, `user_config`에 레코드가 있는지(`/config` 1회 실행 필요) |
 | 브리프가 두 번 옴 | 인스턴스가 2개거나 알림 시각 직전에 재시작됨. 중복 방지는 프로세스 메모리다 |
-| ICS가 `503` | `CALENDAR_ACCESS_TOKEN` 미설정. `403`이면 쿼리스트링 토큰 불일치 |
+| ICS가 `403` | 멤버 ID, 해당 멤버의 환경 변수와 구독 URL 토큰을 확인한다. |
 | 캘린더 일정만 비어 있음 | 해당 사용자 토큰 미인증·만료. `bot.calendar` 로거를 본다. 브리프 자체는 정상 동작 |

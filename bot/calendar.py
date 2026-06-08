@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -64,7 +65,7 @@ def save_google_token(slack_user_id: str, token_json: str, db_path: str | None =
 
 
 def _token_file(user_id: str | None) -> str:
-    os.makedirs(TOKEN_DIR, exist_ok=True)
+    os.makedirs(TOKEN_DIR, mode=0o700, exist_ok=True)
     return os.path.join(TOKEN_DIR, f"token_{user_id}.json" if user_id else "token.json")
 
 
@@ -84,8 +85,11 @@ def _save_token_json(user_id: str | None, token_json: str) -> None:
     if _USE_DB_TOKENS:
         save_google_token(user_id or "default", token_json)
     else:
-        with open(_token_file(user_id), "w") as f:
+        path = _token_file(user_id)
+        with tempfile.NamedTemporaryFile(dir=TOKEN_DIR, mode="w", delete_on_close=False) as f:
             f.write(token_json)
+            f.close()
+            os.replace(f.name, path)
 
 
 def _get_credentials(user_id: str | None = None) -> Credentials | None:
@@ -142,7 +146,7 @@ def fetch_today_events(timezone: str = "Asia/Seoul", user_id: str | None = None)
         return events
 
     except Exception as e:
-        logger.error("Google Calendar 조회 실패: %s (user=%s)", e, user_id)
+        logger.error("Google Calendar 조회 실패: %s (user=%s)", type(e).__name__, user_id)
         return []
 
 
@@ -164,5 +168,5 @@ def authorize_user(user_id: str) -> bool:
         logger.info("Google Calendar 인증 완료: %s (DB=%s)", user_id, _USE_DB_TOKENS)
         return True
     except Exception as e:
-        logger.error("Google Calendar 인증 실패: %s", e)
+        logger.error("Google Calendar 인증 실패: %s", type(e).__name__)
         return False

@@ -13,7 +13,7 @@
 
 ### 커맨드·시간표
 
-- 응답은 모두 ephemeral 텍스트/블록이다. 오류는 `:warning:`으로 표시하고 사용자 입력 오류인 `ValueError` 메시지는 그대로 노출한다.
+- 응답은 모두 ephemeral 텍스트/블록이다. 시간표·설정 명령 본문과 외부 서비스 예외 원문은 로그에 남기지 않고 내부 오류 세부 내용은 사용자에게 보내지 않는다. 오류는 `:warning:`으로 표시하고 사용자 입력 오류인 `ValueError` 메시지는 그대로 노출한다.
 - 명령어·별칭·인자 계약은 [명령 등록](../../bot/commands.py)과 [시간표 입력 처리](../../bot/timetable.py)에서 관리한다. 숫자 `1` 접미 별칭은 중복 명령명 회피용이며 도움말에는 없다. 별칭 추가 시 Slack App에도 등록한다.
 - 조회는 `오늘`·`내일`(+1일)·ISO 날짜를 지원하며 그 외 입력은 조용히 오늘로 폴백한다. 추가는 순서 고정·`shlex.split` 파싱(공백 값은 따옴표), 메모는 4번째 이후 토큰을 합친다. 수정의 미등록 필드는 오류이며 삭제는 토큰이 정확히 2개여야 한다.
 - 요일은 별칭으로 정규화하고 시각은 제로패딩된 `HH:MM` 및 `start < end`를 검증한다. 수정·삭제는 `slack_user_id + id`로 제한해 다른 사용자·`default` 일정을 보호하며 미일치 시 "찾지 못했습니다" 오류다.
@@ -31,11 +31,11 @@
 
 ### ICS·저장소·기동
 
-- `GET /calendar/{slack_user_id}.ics?token=…`: `CALENDAR_ACCESS_TOKEN` 미설정 503, 불일치 403, 비교는 `secrets.compare_digest`. `/health`도 제공한다.
+- `GET /calendar/{slack_user_id}.ics?token=…`: 사용자별 `CALENDAR_ACCESS_TOKEN_<Slack 멤버 ID>`만 허용한다. 사용자 ID 형식 오류·토큰 누락·미설정·불일치는 모두 403이며 비교는 `secrets.compare_digest`를 쓴다. 성공 응답은 캐시하지 않는다. `/health`도 제공한다.
 - ICS는 사용자의 전체 시간표를 `RRULE FREQ=WEEKLY;BYDAY=…`로 내보낸다. DTSTART는 `Asia/Seoul`의 오늘 이후 첫 해당 요일이며 타임존도 고정한다. UID는 `uuid5(NAMESPACE_URL, "slackbot:{user}:{course_id}")`를 유지해 재구독 중복을 막는다.
 - DB 계약은 [timetable.py](../../bot/timetable.py)의 `init_db`, [config.py](../../bot/config.py)의 `CREATE_USER_CONFIG`, [calendar.py](../../bot/calendar.py)의 `CREATE_GOOGLE_TOKENS`가 원본이다. `courses` 소유자 기본값은 `default`, `user_config`·`google_tokens` 키는 `slack_user_id`다.
 - 명시적 `db_path` → SQLite, 아니면 `DATABASE_URL` → PostgreSQL, 그 외 `DB_PATH`(기본 `./data/bot.db`)다. 내부 `db_path=None`은 PostgreSQL을 뜻한다. SQL은 `placeholder(db_path)`로 `?`/`%s`, `is_postgres(db_path)`로 PK `RETURNING id`를 분기한다. 커서 직접 사용 대신 정상 종료 커밋·예외 종료 롤백의 `db()`를 사용한다.
-- Google OAuth 토큰 원문은 `DATABASE_URL`이 있으면 DB, 아니면 `GOOGLE_TOKEN_DIR` 파일에 저장한다. 이 선택은 import 시 고정되어 런타임 환경변수 변경은 반영하지 않는다. 로컬 인증은 [calendar.py](../../bot/calendar.py)의 `authorize_user`와 경로 상수를 따른다.
+- Google OAuth 토큰 원문은 `DATABASE_URL`이 있으면 DB, 아니면 `GOOGLE_TOKEN_DIR` 파일에 저장한다. 새 토큰 파일은 소유자만 읽고 쓸 수 있다. 이 선택은 import 시 고정되어 런타임 환경변수 변경은 반영하지 않는다. 로컬 인증은 [calendar.py](../../bot/calendar.py)의 `authorize_user`와 경로 상수를 따른다.
 - 필수 환경변수 누락·`NOTIFY_TIME` 형식 오류는 `sys.exit(1)`, 그 외 기동 실패는 로그 후 진행한다. 필수값·기본값 원본은 [main.py](../../main.py), 설정 안내는 [환경 변수](../operations/README.md#환경-변수)다. `courses`가 비면 부팅 시 `default` 샘플 6건을 재삽입하므로 빈 상태가 유지되지 않는다.
 
 ## 완료 기준

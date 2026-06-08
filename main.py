@@ -19,9 +19,11 @@ from bot.timetable import count_courses, init_db, insert_sample_data
 load_dotenv()
 
 logging.basicConfig(
-    level=logging.DEBUG if os.getenv("DEBUG") else logging.INFO,
+    level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+if os.getenv("DEBUG"):
+    logging.getLogger("bot").setLevel(logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 
@@ -65,7 +67,7 @@ def main() -> None:
     threading.Thread(
         target=uvicorn.run,
         args=(create_api(),),
-        kwargs={"host": "0.0.0.0", "port": api_port, "log_level": "warning"},
+        kwargs={"host": "0.0.0.0", "port": api_port, "log_level": "warning", "access_log": False},
         daemon=True,
     ).start()
     logger.info("캘린더 API 시작 완료 (포트: %d)", api_port)

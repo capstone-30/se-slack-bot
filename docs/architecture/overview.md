@@ -4,7 +4,7 @@
 
 - 코드·테스트·CI·문서는 하나의 Git 저장소에서 관리한다. 기존 코드 저장소 `SE-SlackBot/main`을 기준으로 코드 저장소의 커밋 이력을 보존하고, 문서 저장소는 파일만 통합한다.
 - 실행 코드(`main.py`, `bot/`), 테스트(`tests/`), 의존성 파일과 `.github/workflows/`는 루트에 둔다.
-- [프로젝트 소개](../../README.md)의 이미지는 `docs/features/assets/`, 구조도는 `docs/architecture/assets/`에 둔다. 문서 분류는 [문서 목차](../README.md)를 따른다.
+- [프로젝트 소개](../../README.md)의 화면 예시는 `docs/features/assets/`에 둔다. 문서 분류는 [문서 목차](../README.md)를 따른다.
 - 설치·실행·테스트 명령은 저장소 루트를 기준으로 하고, 내부 문서와 코드 참조는 상대 경로를 사용한다.
 
 ## 구현 방향
@@ -50,14 +50,18 @@
 
 ## 시스템 구성
 
-<p align="center">
-  <img src="../features/assets/project-overview.svg" width="100%" alt="날씨와 일정을 모아 Slack 데일리 브리프와 ICS 캘린더로 제공하는 프로젝트 흐름"/>
-</p>
+[main.py](../../main.py)가 시작하는 세 구성 요소는 같은 데이터베이스에서 시간표를 읽는다. 예약 발송과 즉시 조회는 브리프 생성 로직을 공유한다.
 
-<p align="center">
-  <img src="assets/system-architecture.svg" width="100%" alt="Slack Weather & Schedule Bot 시스템 아키텍처"/>
-</p>
-
-이 구조는 소규모 팀에서도 실행과 운영을 단순하게 유지하면서, Slack 명령 처리·예약 브리프·ICS 제공을 역할별로 분리하기 위해 선택했습니다.
-
-또한 SQLite와 PostgreSQL을 함께 지원해 로컬 개발과 운영 환경을 같은 코드베이스로 대응하고, 외부 API 연동을 모듈화해 변경과 장애 대응이 쉽도록 구성했습니다.
+```mermaid
+flowchart LR
+    S[Slack 명령] --> B[Slack Bolt]
+    B -->|즉시 조회| F[브리프 생성]
+    A[APScheduler] -->|예약 발송| F
+    B -->|시간표 · 설정 관리| D[(SQLite 또는 PostgreSQL)]
+    D -->|시간표| F
+    O[OpenWeather] --> F
+    G[Google Calendar] -->|읽기 전용| F
+    F --> M[Slack 응답 · 채널 · DM]
+    D -->|시간표| I[FastAPI]
+    I -->|ICS| C[캘린더 앱]
+```

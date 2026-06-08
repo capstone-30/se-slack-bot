@@ -57,8 +57,8 @@ def _warn_on_error(respond, message: str):
     except ValueError as e:
         _reply(respond, text=f":warning: {e}")
     except Exception as e:
-        logger.error("%s: %s", message, e)
-        _reply(respond, text=f":warning: {message}: {e}")
+        logger.error("%s: %s", message, type(e).__name__)
+        _reply(respond, text=f":warning: {message}")
 
 
 def register_commands(app: App, config_store: ConfigStore, api_key: str, db_path: str | None = None) -> None:
@@ -77,7 +77,7 @@ def register_commands(app: App, config_store: ConfigStore, api_key: str, db_path
         ack()
         user_id = command["user_id"]
         text = command.get("text", "").strip()
-        logger.info("슬래시 커맨드 수신: %s user=%s text=%s", command.get("command"), user_id, text)
+        logger.info("슬래시 커맨드 수신: %s user=%s", command.get("command"), user_id)
 
         action = next((a for a in SCHEDULE_ACTIONS if text.startswith(a)), None)
         if action == "목록":
@@ -99,7 +99,7 @@ def register_commands(app: App, config_store: ConfigStore, api_key: str, db_path
         ack()
         user_id = command["user_id"]
         parts = command.get("text", "").strip().split()
-        logger.info("슬래시 커맨드 수신: %s user=%s parts=%s", command.get("command"), user_id, parts)
+        logger.info("슬래시 커맨드 수신: %s user=%s", command.get("command"), user_id)
 
         config = config_store.get(user_id)
         city = parts[0] if parts else config["city"]

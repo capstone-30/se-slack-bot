@@ -2,17 +2,17 @@
 
 ## 소개
 
-날씨·강의 시간표·Google Calendar 일정을 지정 시각에 Slack으로 보내는 개인 일정 봇입니다. Slack 명령어로 시간표를 관리하고 ICS 캘린더로 구독할 수 있습니다.
+한 Slack 워크스페이스에서 날씨와 강의 시간표, Google Calendar 일정을 모아 공용 채널이나 개인 DM으로 보내는 봇입니다.
 
 [시작하기](#시작하기) · [사용 방법](#사용-방법) · [테스트](#테스트) · [관련 문서](#관련-문서)
 
 ### 핵심 기능
 
-지정 시각에 날씨와 일정을 한 번에 받고, 슬래시 명령으로 개인 시간표를 관리합니다.
+- 지정한 시각에 데일리 브리프를 받거나 `/brief`로 바로 조회합니다.
+- 슬래시 명령으로 개인 시간표를 관리하고 캘린더 앱에서 ICS로 구독합니다.
+- Google Calendar는 읽기 전용으로 연동합니다. 일정을 불러오지 못해도 날씨와 시간표는 전달합니다.
 
-<p align="center">
-  <img src="docs/features/assets/core-features.svg" width="100%" alt="데일리 브리프, 슬래시 커맨드, 개인 시간표, Google Calendar 연동, 장애 대응 핵심 기능"/>
-</p>
+[상세 요구사항](docs/features/requirements.md)
 
 ### 주요 화면
 
@@ -26,7 +26,7 @@ Python 3.13.18 · Slack Bolt · FastAPI · APScheduler · SQLite 또는 PostgreS
 
 ### 아키텍처
 
-Slack 명령 처리, 예약 발송과 ICS API가 한 프로세스에서 실행됩니다. [기술 구조](docs/architecture/overview.md) · [구조도](docs/architecture/assets/system-architecture.svg)
+Slack 명령 처리, 예약 발송과 ICS API가 한 프로세스에서 실행됩니다. [기술 구조](docs/architecture/overview.md)
 
 ## 시작하기
 

@@ -48,12 +48,13 @@ class TestFetchWeather:
 
         assert requests_mock.call_count == 2  # weather + forecast (1회만 호출)
 
-    def test_API_실패시_예외_발생(self, requests_mock):
+    def test_API_실패시_예외_발생(self, requests_mock, caplog):
         import requests as req
-        requests_mock.get("https://api.openweathermap.org/data/2.5/weather", exc=req.RequestException("timeout"))
+        requests_mock.get("https://api.openweathermap.org/data/2.5/weather", exc=req.RequestException("appid=FAKE_KEY"))
 
-        with pytest.raises(req.RequestException):
+        with pytest.raises(req.RequestException) as exc:
             fetch_weather("InvalidCity", "FAKE_KEY")
+        assert "FAKE_KEY" not in caplog.text + str(exc.value)
 
     def test_API_실패시_유효캐시_반환(self, requests_mock):
         """API 실패 시 TTL 이내 캐시가 있으면 해당 캐시 반환"""

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import secrets
 import uuid
 from datetime import date, datetime, time, timedelta
@@ -59,16 +60,19 @@ def create_api() -> FastAPI:
 
     @app.get("/calendar/{slack_user_id}.ics", summary="강의 시간표 ICS 다운로드")
     def get_calendar(slack_user_id: str, token: str = Query(default="")):
-        _verify_calendar_token(token)
+        _verify_calendar_token(slack_user_id, token)
         try:
-            courses = get_all_courses_for_user(slack_user_id)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+            content = build_ics(get_all_courses_for_user(slack_user_id))
+        except Exception:
+            raise HTTPException(status_code=500, detail="Calendar unavailable") from None
 
         return Response(
-            content=build_ics(courses),
+            content=content,
             media_type="text/calendar; charset=utf-8",
-            headers={"Content-Disposition": f"attachment; filename={_safe_filename(slack_user_id)}.ics"},
+            headers={
+                "Content-Disposition": f"attachment; filename={slack_user_id}.ics",
+                "Cache-Control": "no-store",
+            },
         )
 
     @app.get("/health")
@@ -78,13 +82,9 @@ def create_api() -> FastAPI:
     return app
 
 
-def _verify_calendar_token(token: str) -> None:
-    expected = os.getenv("CALENDAR_ACCESS_TOKEN")
-    if not expected:
-        raise HTTPException(status_code=503, detail="Calendar access token is not configured")
-    if not secrets.compare_digest(token, expected):
+def _verify_calendar_token(slack_user_id: str, token: str) -> None:
+    if not re.fullmatch(r"[UW][A-Z0-9]+", slack_user_id):
         raise HTTPException(status_code=403, detail="Invalid calendar access token")
-
-
-def _safe_filename(value: str) -> str:
-    return "".join(ch for ch in value if ch.isalnum() or ch in ("-", "_")) or "calendar"
+    expected = os.getenv(f"CALENDAR_ACCESS_TOKEN_{slack_user_id}")
+    if not expected or not secrets.compare_digest(token.encode(), expected.encode()):
+        raise HTTPException(status_code=403, detail="Invalid calendar access token")

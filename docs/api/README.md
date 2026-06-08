@@ -30,7 +30,7 @@ Google Calendar 연결은 [사용자별 OAuth 인증](../operations/README.md#go
 시간표를 외부 캘린더에서 구독하려면 ICS API 주소를 등록합니다.
 
 ```text
-http://localhost:3000/calendar/{slack_user_id}.ics?token={CALENDAR_ACCESS_TOKEN}
+http://localhost:3000/calendar/{slack_user_id}.ics?token={해당 멤버의 토큰}
 ```
 
-외부에서 구독할 때는 `localhost:3000`을 실행 서버 주소로 바꿉니다. 연결 오류는 [트러블슈팅](../operations/README.md#트러블슈팅)을 참고합니다.
+외부에서는 HTTPS 주소만 사용하고 프록시 로그에서 쿼리 문자열을 제외합니다. [운영 가이드](../operations/README.md#환경-변수)에 따라 멤버별로 새 구독 URL을 등록합니다. 연결 오류는 [트러블슈팅](../operations/README.md#트러블슈팅)을 참고합니다.

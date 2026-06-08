@@ -7,7 +7,7 @@ import pytest
 from fastapi import HTTPException
 from icalendar import Calendar
 
-from bot.api import SEOUL, _verify_calendar_token, build_ics as _build_ics
+from bot.api import SEOUL, _verify_calendar_token, build_ics as _build_ics, create_api
 from bot.timetable import (
     DAYS,
     apply_schedule_action,
@@ -28,20 +28,35 @@ MONDAY_COURSE = {
 }
 
 
-def test_calendar_endpoint_requires_access_token(monkeypatch):
-    monkeypatch.setenv("CALENDAR_ACCESS_TOKEN", "secret-token")
+def test_calendar_token_is_bound_to_one_member(monkeypatch):
+    monkeypatch.setenv("CALENDAR_ACCESS_TOKEN", "legacy")
+    monkeypatch.setenv("CALENDAR_ACCESS_TOKEN_U123", "first")
+    monkeypatch.setenv("CALENDAR_ACCESS_TOKEN_U456", "second")
+    monkeypatch.delenv("CALENDAR_ACCESS_TOKEN_U789", raising=False)
+    _verify_calendar_token("U123", "first")
+    for member, token in [
+        ("U123", ""), ("U123", "한글"), ("U456", "first"),
+        ("U789", "legacy"), ("U123=", "first"),
+    ]:
+        with pytest.raises(HTTPException) as exc:
+            _verify_calendar_token(member, token)
+        assert exc.value.status_code == 403
 
+
+def test_calendar_response_protects_private_data(monkeypatch):
+    monkeypatch.setenv("CALENDAR_ACCESS_TOKEN_U123", "first")
+    endpoint = next(route.endpoint for route in create_api().routes if route.path.startswith("/calendar/"))
+    monkeypatch.setattr("bot.api.get_all_courses_for_user", lambda member: [])
+    assert endpoint("U123", "first").headers["cache-control"] == "no-store"
+
+    def unavailable(member):
+        raise RuntimeError("private details")
+
+    monkeypatch.setattr("bot.api.get_all_courses_for_user", unavailable)
     with pytest.raises(HTTPException) as exc:
-        _verify_calendar_token("")
-    assert exc.value.status_code == 403
-
-
-def test_calendar_endpoint_requires_configured_token(monkeypatch):
-    monkeypatch.delenv("CALENDAR_ACCESS_TOKEN", raising=False)
-
-    with pytest.raises(HTTPException) as exc:
-        _verify_calendar_token("secret-token")
-    assert exc.value.status_code == 503
+        endpoint("U123", "first")
+    assert exc.value.status_code == 500
+    assert "private details" not in exc.value.detail
 
 
 def test_build_ics_uses_stable_uid():

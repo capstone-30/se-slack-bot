@@ -59,11 +59,11 @@ def fetch_weather(city: str, api_key: str) -> dict:
         return result
 
     except requests.RequestException as e:
-        logger.error("날씨 API 호출 실패: %s", e)
+        logger.error("날씨 API 호출 실패: %s", type(e).__name__)
         if cached:
             logger.warning("만료된 캐시 사용: %s", city)
             return cached["data"]
-        raise
+        raise requests.RequestException("날씨 API 호출 실패") from None
 
 
 def _fetch_rain_probability(city: str, api_key: str) -> int:

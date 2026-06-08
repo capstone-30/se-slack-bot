@@ -182,15 +182,17 @@ def test_run_brief_일시적_수집_오류는_재시도한다():
         os.unlink(db_path)
 
 
-def test_run_brief_재시도_소진되면_실패():
+def test_run_brief_재시도_소진되면_실패(caplog):
     db_path = _make_db()
     try:
         app = MagicMock()
         with patch("bot.briefing.time.sleep"), patch(
-            "bot.briefing.fetch_weather", side_effect=requests.RequestException("일시 오류")
+            "bot.briefing.fetch_weather", side_effect=requests.RequestException("appid=private")
         ) as fetch:
             assert run_brief(app, "C_CHANNEL", "api-key", db_path, "Seoul") is False
 
+        assert "appid=private" not in caplog.text
+        assert "appid=private" not in app.client.chat_postMessage.call_args.kwargs["text"]
         assert fetch.call_count == len(COLLECT_BACKOFF) + 1
         assert ":rotating_light:" in app.client.chat_postMessage.call_args[1]["text"]
     finally:
